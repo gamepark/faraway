@@ -1,12 +1,13 @@
 import { css } from '@emotion/react'
 import { Region } from '@gamepark/faraway/cards/Region'
 import { Sanctuary } from '@gamepark/faraway/cards/Sanctuary'
+import { Spirit } from '@gamepark/faraway/cards/Spirit'
 import { SanctuaryQuests } from '@gamepark/faraway/cards/SanctuaryQuests'
 import { FarawayRules } from '@gamepark/faraway/FarawayRules'
 import { LocationType } from '@gamepark/faraway/material/LocationType'
 import { MaterialType } from '@gamepark/faraway/material/MaterialType'
 import { PlayerId } from '@gamepark/faraway/PlayerId'
-import { getRegionCardScore, getSpiritScoreAtX, ScoreHelper } from '@gamepark/faraway/rules/helper/ScoreHelper'
+import { getRegionCardScore, getSpiritCardScore, ScoreHelper } from '@gamepark/faraway/rules/helper/ScoreHelper'
 import { MaterialComponent, pointerCursorCss, ScoringDescription, ScoringValue, usePlay } from '@gamepark/react-game'
 import { MaterialMoveBuilder } from '@gamepark/rules-api'
 import { FC } from 'react'
@@ -19,8 +20,9 @@ const displayMaterialHelp = MaterialMoveBuilder.displayMaterialHelp
  * Result dialog scoring breakdown:
  *  - one row per region card position (7..0) — matches the score sheet, which
  *    lists the LAST played card (x=7) at the top
+ *    Beyond the Veil: the Spirit attached to a Region card is shown below it, with its own score
  *  - one row for the player's sanctuaries (showing the sanctuary total)
- *  - one final "Total" row with the full player score (regions + sanctuaries)
+ *  - one final "Total" row with the full player score (regions + spirits + sanctuaries)
  *
  * Position is 0-indexed in code; the first column shows it as 1..8 (the natural
  * "card 1, card 2…" labeling players see during play).
@@ -76,8 +78,19 @@ export class FarawayScoring implements ScoringDescription<PlayerId, FarawayRules
     const item = rules.material(MaterialType.Region).getItem<Region>(index)
     if (item.id === undefined) return null
 
-    const score = getRegionCardScore(rules.game, index) + (getSpiritScoreAtX(rules.game, player, key) ?? 0)
-    return <RegionScoreCell regionId={item.id} index={index} score={score}/>
+    const region = <RegionScoreCell regionId={item.id} index={index} score={getRegionCardScore(rules.game, index)}/>
+
+    // Beyond the Veil: the Spirit slid under this Region card
+    const spirits = rules.material(MaterialType.Spirit).location(LocationType.PlayerSpirit).parent(index)
+    const spiritIndex = spirits.getIndex()
+    const spiritId = spirits.getItem<Spirit>()?.id
+    if (spiritId === undefined) return region
+    return (
+      <div css={regionWithSpiritCss}>
+        {region}
+        <SpiritScoreCell spiritId={spiritId} index={spiritIndex} score={getSpiritCardScore(rules.game, spiritIndex)}/>
+      </div>
+    )
   }
 }
 
@@ -103,12 +116,35 @@ const SanctuaryScoreCell: FC<{ sanctuaryId: Sanctuary; index: number; score: num
   )
 }
 
+const SpiritScoreCell: FC<{ spiritId: Spirit; index: number; score: number }> = ({ spiritId, index, score }) => {
+  const play = usePlay()
+  const onClick = () => play(displayMaterialHelp(MaterialType.Spirit, { id: spiritId }, index), { local: true })
+  return (
+    <div css={[spiritCellCss, pointerCursorCss]} onClick={onClick}>
+      <MaterialComponent type={MaterialType.Spirit} itemId={spiritId}/>
+      <span css={scoreOverlayCss}>{score}</span>
+    </div>
+  )
+}
+
 // Region card description is 7×7em; the result-dialog em is large, so we shrink
 // the cell so the card lands at a digestible size next to the player avatars.
 const cellCss = css`
   position: relative;
   display: inline-flex;
   font-size: 0.7em;
+`
+
+// A Spirit card is much taller than the other cards: it is shrunk to the height of a sanctuary,
+// and its score badge is scaled back up to the size of the other badges.
+const spiritCellCss = css`
+  position: relative;
+  display: inline-flex;
+  font-size: 0.45em;
+
+  > span {
+    font-size: 4.67em;
+  }
 `
 
 const headerCss = css`
@@ -130,6 +166,14 @@ const sanctuaryHeaderCss = css`
   border-radius: 0.3em;
   margin: 0 auto;
   box-shadow: 0 0.1em 0.2em rgba(0, 0, 0, 0.4);
+`
+
+// A Region card with its Spirit below
+const regionWithSpiritCss = css`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
 `
 
 // Sanctuaries are listed 2 per row in the cell — players can hold up to 4 sanctuaries

@@ -65,7 +65,8 @@ class SpiritScorePointDescription extends LocationDescription {
 class SpiritScorePointLocator extends Locator {
   locationDescription = new SpiritScorePointDescription()
   parentItemType = MaterialType.Spirit
-  positionOnParent = { x: 78, y: 92 }
+  // Astride the right edge of the card, off the points printed at the bottom of the Spirit
+  positionOnParent = { x: 90, y: 92 }
 }
 
 export const spiritDeckLocator = new SpiritDeckLocator()
