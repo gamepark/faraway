@@ -1,0 +1,22 @@
+{
+  "option.beginner": {
+    "src": "/options/beginner.webp",
+    "width": 800,
+    "height": 450
+  },
+  "option.expansion1": {
+    "src": "/options/the-people-below.webp",
+    "width": 800,
+    "height": 450
+  },
+  "option.starrySkies": {
+    "src": "/options/under-starry-skies.webp",
+    "width": 800,
+    "height": 450
+  },
+  "option.beyondTheVeil": {
+    "src": "/options/beyond-the-veil.webp",
+    "width": 800,
+    "height": 450
+  }
+}
